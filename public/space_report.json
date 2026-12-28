@@ -1,0 +1,194 @@
+{
+  "generated_at_utc": "2026-12-28T17:27:09Z",
+  "window_hours": 24,
+  "satellites_tracked": 17002,
+  "elapsed_seconds": 5.61,
+  "brute_force_checks": 20952389503,
+  "sugar_cube_checks": 2453104,
+  "checks_skipped_pct": 99.988,
+  "roommates_skipped": 94,
+  "closest_passes": [
+    {
+      "sat_a": "2026-234F",
+      "sat_b": "2026-234H",
+      "rough_km": 1.6,
+      "distance_km": 0.4,
+      "time_utc": "2026-12-29T05:10:15Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "2025-313X",
+      "sat_b": "SITRO-AIS-62",
+      "rough_km": 1.2,
+      "distance_km": 0.7,
+      "time_utc": "2026-12-29T00:34:46Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "STARLINK-31442",
+      "sat_b": "STARLINK-35698",
+      "rough_km": 0.8,
+      "distance_km": 0.8,
+      "time_utc": "2026-12-29T15:37:00Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "STARLINK-32827",
+      "sat_b": "STARLINK-36745",
+      "rough_km": 2.5,
+      "distance_km": 1.0,
+      "time_utc": "2026-12-29T14:16:59Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "ONEWEB-0562",
+      "sat_b": "ONEWEB-0663",
+      "rough_km": 1.1,
+      "distance_km": 1.0,
+      "time_utc": "2026-12-28T19:47:25Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "TOMORROW-S2",
+      "sat_b": "STARLINK-35423",
+      "rough_km": 1.1,
+      "distance_km": 1.1,
+      "time_utc": "2026-12-29T07:27:00Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "FLOCK 4H-5",
+      "sat_b": "FLOCK 4H-30",
+      "rough_km": 1.5,
+      "distance_km": 1.1,
+      "time_utc": "2026-12-29T02:36:13Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "KUIPER-00703",
+      "sat_b": "KUIPER-00708",
+      "rough_km": 1.1,
+      "distance_km": 1.1,
+      "time_utc": "2026-12-29T03:19:26Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "STARLINK-38404",
+      "sat_b": "STARLINK-38183",
+      "rough_km": 1.2,
+      "distance_km": 1.1,
+      "time_utc": "2026-12-29T13:59:48Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "ONEWEB-0060",
+      "sat_b": "ONEWEB-0702",
+      "rough_km": 2.1,
+      "distance_km": 1.2,
+      "time_utc": "2026-12-29T04:53:24Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    }
+  ],
+  "florida_launches": [
+    {
+      "name": "Atlas V N22 | Starliner-1",
+      "rocket": "Atlas V N22",
+      "provider": "United Launch Alliance",
+      "mission": "Starliner-1",
+      "mission_type": "Human Exploration",
+      "orbit": "LEO",
+      "pad": "Space Launch Complex 41",
+      "location": "Cape Canaveral SFS, FL, USA",
+      "net_utc": "2027-01-19T19:35:00Z",
+      "has_exact_time": true,
+      "status_abbrev": "TBC",
+      "status_name": "To Be Confirmed",
+      "webcast_live": false
+    },
+    {
+      "name": "Falcon 9 Block 5 | Amazon Leo (LF-05)",
+      "rocket": "Falcon 9 Block 5",
+      "provider": "SpaceX",
+      "mission": "Amazon Leo (LF-05)",
+      "mission_type": "Communications",
+      "orbit": "LEO",
+      "pad": "Space Launch Complex 40",
+      "location": "Cape Canaveral SFS, FL, USA",
+      "net_utc": "2027-01-31T00:00:00Z",
+      "has_exact_time": true,
+      "status_abbrev": "TBD",
+      "status_name": "To Be Determined",
+      "webcast_live": false
+    },
+    {
+      "name": "Falcon 9 Block 5 | Amazon Leo (LF-06)",
+      "rocket": "Falcon 9 Block 5",
+      "provider": "SpaceX",
+      "mission": "Amazon Leo (LF-06)",
+      "mission_type": "Communications",
+      "orbit": "LEO",
+      "pad": "Space Launch Complex 40",
+      "location": "Cape Canaveral SFS, FL, USA",
+      "net_utc": "2027-01-31T00:00:00Z",
+      "has_exact_time": true,
+      "status_abbrev": "TBD",
+      "status_name": "To Be Determined",
+      "webcast_live": false
+    },
+    {
+      "name": "Starship | Starlink Group 30-1 (Starship Flight 17)",
+      "rocket": "Starship V3",
+      "provider": "SpaceX",
+      "mission": "Starlink Group 30-1 (Starship Flight 17)",
+      "mission_type": "Communications",
+      "orbit": "LEO",
+      "pad": "Launch Complex 39A Starship Pad",
+      "location": "Kennedy Space Center, FL, USA",
+      "net_utc": "2027-01-31T00:00:00Z",
+      "has_exact_time": true,
+      "status_abbrev": "TBD",
+      "status_name": "To Be Determined",
+      "webcast_live": false
+    },
+    {
+      "name": "Falcon 9 Block 5 | SICRAL 3A",
+      "rocket": "Falcon 9 Block 5",
+      "provider": "SpaceX",
+      "mission": "SICRAL 3A",
+      "mission_type": "Communications",
+      "orbit": "GTO",
+      "pad": "Unknown Pad",
+      "location": "Cape Canaveral SFS, FL, USA",
+      "net_utc": "2027-02-28T00:00:00Z",
+      "has_exact_time": true,
+      "status_abbrev": "TBD",
+      "status_name": "To Be Determined",
+      "webcast_live": false
+    },
+    {
+      "name": "Falcon Heavy | Griffin Mission One",
+      "rocket": "Falcon Heavy",
+      "provider": "SpaceX",
+      "mission": "Griffin Mission One",
+      "mission_type": "Lunar Exploration",
+      "orbit": "LO",
+      "pad": "Launch Complex 39A",
+      "location": "Kennedy Space Center, FL, USA",
+      "net_utc": "2027-02-28T00:00:00Z",
+      "has_exact_time": true,
+      "status_abbrev": "TBD",
+      "status_name": "To Be Determined",
+      "webcast_live": false
+    }
+  ]
+}

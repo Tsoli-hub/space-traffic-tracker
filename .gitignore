@@ -1,0 +1,4 @@
+.venv/
+__pycache__/
+brain/*_cache.json
+.DS_Store
