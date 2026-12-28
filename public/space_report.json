@@ -1,17 +1,26 @@
 {
-  "generated_at_utc": "2026-12-28T17:27:09Z",
+  "generated_at_utc": "2026-12-28T17:38:59Z",
   "window_hours": 24,
   "satellites_tracked": 17002,
-  "elapsed_seconds": 5.61,
-  "brute_force_checks": 20952389503,
-  "sugar_cube_checks": 2453104,
+  "elapsed_seconds": 15.78,
+  "brute_force_checks": 20952338504,
+  "sugar_cube_checks": 2454467,
   "checks_skipped_pct": 99.988,
-  "roommates_skipped": 94,
+  "roommates_skipped": 93,
   "closest_passes": [
+    {
+      "sat_a": "STARLINK-32947",
+      "sat_b": "STARLINK-35697",
+      "rough_km": 0.3,
+      "distance_km": 0.3,
+      "time_utc": "2026-12-29T12:48:00Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
     {
       "sat_a": "2026-234F",
       "sat_b": "2026-234H",
-      "rough_km": 1.6,
+      "rough_km": 1.2,
       "distance_km": 0.4,
       "time_utc": "2026-12-29T05:10:15Z",
       "risk_level": "RED",
@@ -20,27 +29,9 @@
     {
       "sat_a": "2025-313X",
       "sat_b": "SITRO-AIS-62",
-      "rough_km": 1.2,
+      "rough_km": 1.5,
       "distance_km": 0.7,
       "time_utc": "2026-12-29T00:34:46Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "STARLINK-31442",
-      "sat_b": "STARLINK-35698",
-      "rough_km": 0.8,
-      "distance_km": 0.8,
-      "time_utc": "2026-12-29T15:37:00Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "STARLINK-32827",
-      "sat_b": "STARLINK-36745",
-      "rough_km": 2.5,
-      "distance_km": 1.0,
-      "time_utc": "2026-12-29T14:16:59Z",
       "risk_level": "RED",
       "risk_label": "Very close neighbors"
     },
@@ -54,18 +45,18 @@
       "risk_label": "Very close neighbors"
     },
     {
-      "sat_a": "TOMORROW-S2",
-      "sat_b": "STARLINK-35423",
+      "sat_a": "STARLINK-3874",
+      "sat_b": "STARLINK-35034",
       "rough_km": 1.1,
       "distance_km": 1.1,
-      "time_utc": "2026-12-29T07:27:00Z",
+      "time_utc": "2026-12-29T10:18:00Z",
       "risk_level": "RED",
       "risk_label": "Very close neighbors"
     },
     {
       "sat_a": "FLOCK 4H-5",
       "sat_b": "FLOCK 4H-30",
-      "rough_km": 1.5,
+      "rough_km": 2.6,
       "distance_km": 1.1,
       "time_utc": "2026-12-29T02:36:13Z",
       "risk_level": "RED",
@@ -90,11 +81,20 @@
       "risk_label": "Very close neighbors"
     },
     {
-      "sat_a": "ONEWEB-0060",
-      "sat_b": "ONEWEB-0702",
+      "sat_a": "STARLINK-30410",
+      "sat_b": "STARLINK-35079",
+      "rough_km": 2.9,
+      "distance_km": 1.1,
+      "time_utc": "2026-12-29T07:57:59Z",
+      "risk_level": "RED",
+      "risk_label": "Very close neighbors"
+    },
+    {
+      "sat_a": "STARLINK-5026",
+      "sat_b": "STARLINK-30219",
       "rough_km": 2.1,
-      "distance_km": 1.2,
-      "time_utc": "2026-12-29T04:53:24Z",
+      "distance_km": 1.3,
+      "time_utc": "2026-12-29T02:08:03Z",
       "risk_level": "RED",
       "risk_label": "Very close neighbors"
     }
