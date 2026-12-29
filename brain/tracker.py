@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import math
 import os
+import random
 import time
 import urllib.request
 from sgp4.api import Satrec, jday
@@ -25,6 +26,7 @@ USER_AGENT = "space-traffic-tracker/1.0 (https://github.com/Tsoli-hub/space-traf
 
 EARTH_RADIUS_KM = 6371.0
 KM_PER_SEC_TO_MPH = 2236.936
+MAP_SAMPLE_MAX = 2000  # Keeps public/space_report.json lightweight (~40 KB)
 
 BOX_KM = 100          # Size of each invisible "sugar cube" in space
 BOX_KM_SQ = BOX_KM * BOX_KM
@@ -157,6 +159,19 @@ def relationship_type(name_a, id_a, name_b, id_b):
     return "cross_fleet"
 
 
+def eci_to_lat_lon(pos, jd, fr):
+    """Convert space (x, y, z) coordinates to approximate Earth lat/lon (degrees) and height (km)."""
+    x, y, z = pos
+    d = (jd - 2451545.0) + fr
+    gmst_deg = (280.46061837 + 360.98564736629 * d) % 360.0
+    gmst_rad = math.radians(gmst_deg)
+    lon_deg = (math.degrees(math.atan2(y, x) - gmst_rad) + 180.0) % 360.0 - 180.0
+    r_xy = math.sqrt(x * x + y * y)
+    lat_deg = math.degrees(math.atan2(z, r_xy))
+    alt_km = max(0.0, math.sqrt(x * x + y * y + z * z) - EARTH_RADIUS_KM)
+    return lat_deg, lon_deg, alt_km
+
+
 def get_state(sat, when):
     """Find one satellite's position (km) and velocity (km/s) at an exact second."""
     jd, fr = jday(
@@ -193,7 +208,7 @@ def are_roommates(sat_a, sat_b, ref_time):
 
 
 def zoom_closest(sat_a, sat_b, rough_time, start_limit, end_limit, half_window_min=10):
-    """Check every 1 second around the rough pass to get distance, speed, angle, and height."""
+    """Check every 1 second around the rough pass to get distance, speed, angle, height, and map spot."""
     window_start = max(start_limit, rough_time - timedelta(minutes=half_window_min))
     window_end = min(end_limit, rough_time + timedelta(minutes=half_window_min))
 
@@ -217,10 +232,15 @@ def zoom_closest(sat_a, sat_b, rough_time, start_limit, end_limit, half_window_m
                 else:
                     angle_deg = 0.0
 
-                mx = (p1[0] + p2[0]) / 2.0
-                my = (p1[1] + p2[1]) / 2.0
-                mz = (p1[2] + p2[2]) / 2.0
-                alt_km = max(0.0, math.sqrt(mx * mx + my * my + mz * mz) - EARTH_RADIUS_KM)
+                mid_pos = (
+                    (p1[0] + p2[0]) / 2.0,
+                    (p1[1] + p2[1]) / 2.0,
+                    (p1[2] + p2[2]) / 2.0,
+                )
+                alt_km = max(
+                    0.0,
+                    math.sqrt(mid_pos[0] ** 2 + mid_pos[1] ** 2 + mid_pos[2] ** 2) - EARTH_RADIUS_KM,
+                )
 
                 best = {
                     "distance_km": d,
@@ -229,7 +249,23 @@ def zoom_closest(sat_a, sat_b, rough_time, start_limit, end_limit, half_window_m
                     "rel_speed_mph": rel_v * KM_PER_SEC_TO_MPH,
                     "angle_deg": angle_deg,
                     "altitude_km": alt_km,
+                    "mid_pos": mid_pos,
                 }
+
+    if best is not None:
+        t_best = best["time"]
+        jd_b, fr_b = jday(
+            t_best.year,
+            t_best.month,
+            t_best.day,
+            t_best.hour,
+            t_best.minute,
+            t_best.second + t_best.microsecond / 1_000_000,
+        )
+        lat, lon, _ = eci_to_lat_lon(best["mid_pos"], jd_b, fr_b)
+        best["lat"] = lat
+        best["lon"] = lon
+
     return best
 
 
@@ -303,6 +339,7 @@ def main():
 
     pair_stats = {}
     orbit_counter = Counter()
+    snapshot_dots = []
     total_brute_checks = 0
     shortcut_checks = 0
     scan_start = time.time()
@@ -321,14 +358,16 @@ def main():
 
         grid = {}
         valid_count = 0
-        for idx, (_, _, sat) in enumerate(sats):
+        for idx, (name, _, sat) in enumerate(sats):
             error, pos, _ = sat.sgp4(jd, fr)
             if error != 0:
                 continue
             x, y, z = pos
             if step == 0:
-                alt_km = max(0.0, math.sqrt(x * x + y * y + z * z) - EARTH_RADIUS_KM)
+                lat, lon, alt_km = eci_to_lat_lon(pos, jd, fr)
                 orbit_counter[bucket_altitude(alt_km)] += 1
+                is_big_fleet = 1 if get_constellation(name) else 0
+                snapshot_dots.append([round(lat, 1), round(lon, 1), int(round(alt_km)), is_big_fleet])
             cell = (int(x // BOX_KM), int(y // BOX_KM), int(z // BOX_KM))
             grid.setdefault(cell, []).append((idx, x, y, z))
             valid_count += 1
@@ -386,6 +425,10 @@ def main():
     elapsed = time.time() - scan_start
     saved_pct = (1 - shortcut_checks / total_brute_checks) * 100 if total_brute_checks else 0
 
+    # Sample up to 2,000 dots evenly across the catalog for the live scatter maps
+    rng = random.Random(42)
+    map_dots = rng.sample(snapshot_dots, MAP_SAMPLE_MAX) if len(snapshot_dots) > MAP_SAMPLE_MAX else snapshot_dots
+
     # 3. Summarize all within-100-km pairs by relationship
     rel_counts = {"same_fleet": 0, "same_launch": 0, "cross_fleet": 0}
     cross_candidates = []
@@ -406,8 +449,8 @@ def main():
     for pair in cross_candidates:
         if len(zoomed) >= 40:
             break
-        name_a, id_a, sat_a = sats[pair["idx_a"]]
-        name_b, id_b, sat_b = sats[pair["idx_b"]]
+        name_a, _, sat_a = sats[pair["idx_a"]]
+        name_b, _, sat_b = sats[pair["idx_b"]]
         if are_roommates(sat_a, sat_b, start_time):
             roommates_skipped += 1
             continue
@@ -452,6 +495,8 @@ def main():
                 "angle_deg": round(item["angle_deg"]),
                 "crossing_type": describe_crossing(item["angle_deg"]),
                 "altitude_km": int(round(item["altitude_km"])),
+                "lat": round(item["lat"], 1),
+                "lon": round(item["lon"], 1),
                 "time_utc": item["time"].strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "risk_level": level,
                 "risk_label": label,
@@ -495,6 +540,8 @@ def main():
         "pair_breakdown": rel_counts,
         "orbit_bands": orbit_bands,
         "top_fleets": top_fleets,
+        "map_sample_size": len(map_dots),
+        "map_dots": map_dots,
         "closest_passes": top_unique,
         "florida_launches": florida_launches,
     }
@@ -503,24 +550,23 @@ def main():
 
     # 7. Quick summary in Terminal
     print(f"\nDone in {elapsed:.1f}s! Skipped {saved_pct:.3f}% of pair checks.")
+    print(f"Saved {len(map_dots):,} sampled map dots + pass coordinates to {REPORT_FILE}")
     print(
         f"Pairs within 100 km today -> Same fleet: {rel_counts['same_fleet']:,} | "
         f"Same rocket: {rel_counts['same_launch']:,} | "
-        f"Different fleets: {rel_counts['cross_fleet']:,}"
+        f"Different fleets: {rel_counts['cross_fleet']:,}\n"
     )
-    print(f"Saved full dashboard report to: {REPORT_FILE}\n")
 
     print("Top 5 Different-Fleet Close Passes:")
     for rank, info in enumerate(top_unique[:5], start=1):
         pretty_time = info["time_utc"].replace("T", " ").replace("Z", " UTC")
-        blur_note = " (~1 km blur)" if info["within_data_blur"] else ""
         print(
             f"  {rank}. {info['sat_a']} & {info['sat_b']} -> "
-            f"{info['distance_km']:.1f} km{blur_note} | "
-            f"{info['rel_speed_mph']:,} mph ({info['crossing_type']}) | "
-            f"{info['altitude_km']:,} km up | {pretty_time} [{info['risk_label']}]"
+            f"{info['distance_km']:.1f} km | {info['rel_speed_mph']:,} mph ({info['crossing_type']}) | "
+            f"Lat {info['lat']}, Lon {info['lon']} | {pretty_time} [{info['risk_label']}]"
         )
 
 
 if __name__ == "__main__":
     main()
+    

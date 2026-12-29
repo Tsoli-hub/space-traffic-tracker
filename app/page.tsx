@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import OrbitalMap from "./OrbitalMap";
 
 interface ClosePass {
   sat_a: string;
@@ -12,6 +13,8 @@ interface ClosePass {
   angle_deg?: number;
   crossing_type?: string;
   altitude_km?: number;
+  lat?: number;
+  lon?: number;
   time_utc: string;
   risk_level: string;
   risk_label?: string;
@@ -56,6 +59,8 @@ interface SpaceReport {
   pair_breakdown?: PairBreakdown;
   orbit_bands?: StatBar[];
   top_fleets?: StatBar[];
+  map_sample_size?: number;
+  map_dots?: [number, number, number, number][];
   closest_passes: ClosePass[];
   florida_launches: FloridaLaunch[];
 }
@@ -360,6 +365,12 @@ export default function HomePage() {
                 </p>
               )}
             </div>
+            
+            <OrbitalMap
+              dots={report.map_dots ?? []}
+              passes={report.closest_passes}
+              totalSatellites={report.satellites_tracked}
+            />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {/* Altitude Lanes */}
