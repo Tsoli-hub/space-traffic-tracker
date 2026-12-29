@@ -5,6 +5,8 @@ import math
 import os
 import random
 import time
+import gzip
+import urllib.error
 import urllib.request
 from sgp4.api import Satrec, jday
 from sgp4 import omm
@@ -67,8 +69,8 @@ NEIGHBOR_OFFSETS = [
 ]
 
 
-def load_json_with_cache(url, cache_path, label):
-    """Load from our saved photocopy if fresh; otherwise fetch from the free API."""
+def load_json_with_cache(url, cache_path, label, max_attempts=3, timeout_seconds=90):
+    """Load from our saved photocopy if fresh; otherwise fetch with gzip + polite retries."""
     os.makedirs(os.path.dirname(cache_path), exist_ok=True)
 
     if os.path.exists(cache_path):
@@ -78,21 +80,48 @@ def load_json_with_cache(url, cache_path, label):
             with open(cache_path, "r", encoding="utf-8") as f:
                 return json.load(f)
 
-    print(f"Downloading fresh {label}...")
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        with open(cache_path, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-        return data
-    except Exception as exc:
-        print(f"  Could not refresh {label} ({exc}).")
-        if os.path.exists(cache_path):
-            print(f"  Falling back to previous saved copy: {cache_path}")
-            with open(cache_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        return None
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept-Encoding": "gzip",
+    }
+    request = urllib.request.Request(url, headers=headers)
+
+    last_exc = None
+    for attempt in range(1, max_attempts + 1):
+        print(f"Downloading fresh {label} (attempt {attempt}/{max_attempts})...")
+        try:
+            with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
+                raw_bytes = response.read()
+                if "gzip" in response.headers.get("Content-Encoding", "").lower():
+                    raw_bytes = gzip.decompress(raw_bytes)
+                data = json.loads(raw_bytes.decode("utf-8"))
+            with open(cache_path, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            return data
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            print(f"  HTTP error {exc.code} for {label} ({exc.reason}).")
+            # Do not retry rate limits or client-side/access errors
+            if exc.code in (403, 429) or exc.code < 500:
+                break
+            if attempt < max_attempts:
+                wait_seconds = 15 * attempt
+                print(f"  Waiting {wait_seconds}s before retrying...")
+                time.sleep(wait_seconds)
+        except Exception as exc:
+            last_exc = exc
+            print(f"  Attempt {attempt} failed for {label} ({exc}).")
+            if attempt < max_attempts:
+                wait_seconds = 15 * attempt
+                print(f"  Waiting {wait_seconds}s before retrying...")
+                time.sleep(wait_seconds)
+
+    print(f"  Could not refresh {label} ({last_exc}).")
+    if os.path.exists(cache_path):
+        print(f"  Falling back to previous saved copy: {cache_path}")
+        with open(cache_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return None
 
 
 def parse_florida_launches(raw_payload):
