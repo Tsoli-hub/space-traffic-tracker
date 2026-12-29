@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 import json
 import math
@@ -22,11 +23,36 @@ REPORT_FILE = "public/space_report.json"
 CACHE_MAX_AGE_SECONDS = 2 * 3600  # Reuse saved copies for 2 hours
 USER_AGENT = "space-traffic-tracker/1.0 (https://github.com/Tsoli-hub/space-traffic-tracker)"
 
+EARTH_RADIUS_KM = 6371.0
+KM_PER_SEC_TO_MPH = 2236.936
+
 BOX_KM = 100          # Size of each invisible "sugar cube" in space
 BOX_KM_SQ = BOX_KM * BOX_KM
 STEP_MINUTES = 10     # Jump forward 10 minutes per snapshot
 STEPS = 144           # 144 jumps x 10 min = 24 hours
 TEAM_DIST_KM = 15     # Always closer than 15 km? Docked/formation roommates!
+
+# Active commercial/constellation fleets whose satellites coordinate spacing internally
+CONSTELLATION_PREFIXES = (
+    ("STARLINK", "Starlink"),
+    ("ONEWEB", "OneWeb"),
+    ("KUIPER", "Kuiper"),
+    ("QIANFAN", "Qianfan"),
+    ("GUOWANG", "Guowang"),
+    ("IRIDIUM", "Iridium"),
+    ("GLOBALSTAR", "Globalstar"),
+    ("ORBCOMM", "Orbcomm"),
+    ("FLOCK", "Planet Flock"),
+    ("LEMUR", "Spire Lemur"),
+    ("SPIRE", "Spire"),
+    ("NUSAT", "Satellogic NuSat"),
+    ("SWARM", "Swarm"),
+    ("JILIN", "Jilin-1"),
+    ("BEIDOU", "BeiDou"),
+    ("GALILEO", "Galileo"),
+    ("GLONASS", "GLONASS"),
+    ("GPS", "GPS"),
+)
 
 # Half of the neighboring cubes around us (13 directions) so each cube pair is checked once
 NEIGHBOR_OFFSETS = [
@@ -67,7 +93,7 @@ def load_json_with_cache(url, cache_path, label):
 
 
 def parse_florida_launches(raw_payload):
-    """Pull just the clean, dashboard-friendly fields from Launch Library 2 v2.3.0."""
+    """Pull clean, dashboard-friendly fields from Launch Library 2 v2.3.0."""
     if not raw_payload or "results" not in raw_payload:
         return []
 
@@ -86,10 +112,10 @@ def parse_florida_launches(raw_payload):
             "name": item.get("name") or "Unnamed Launch",
             "rocket": rocket_cfg.get("full_name") or rocket_cfg.get("name") or "Unknown Rocket",
             "provider": provider_obj.get("name") or "Unknown Provider",
-            "mission": mission_obj.get("name") or "TBD",
-            "mission_type": mission_obj.get("type") or "TBD",
+            "mission": mission_obj.get("name") or "Not yet named",
+            "mission_type": mission_obj.get("type") or "General",
             "orbit": orbit_obj.get("abbrev") or "TBD",
-            "pad": pad_obj.get("name") or "Unknown Pad",
+            "pad": pad_obj.get("name") or "Pad not yet assigned",
             "location": location_obj.get("name") or "Florida, USA",
             "net_utc": net_raw,
             "has_exact_time": "T" in net_raw,
@@ -100,8 +126,38 @@ def parse_florida_launches(raw_payload):
     return launches
 
 
-def get_position(sat, when):
-    """Find one satellite's (x, y, z) spot in km at any exact second."""
+def get_constellation(name):
+    """Return a clean fleet label if the satellite belongs to a known constellation."""
+    upper = (name or "").upper().strip()
+    for prefix, label in CONSTELLATION_PREFIXES:
+        if upper.startswith(prefix):
+            return label
+    return None
+
+
+def get_launch_group(obj_id):
+    """First 8 characters of OBJECT_ID (like '2026-234') identify satellites from the same rocket."""
+    oid = (obj_id or "").strip().upper()
+    if len(oid) >= 8 and oid[:4].isdigit() and oid[4] == "-":
+        return oid[:8]
+    return ""
+
+
+def relationship_type(name_a, id_a, name_b, id_b):
+    """Classify whether two satellites share a rocket launch, a fleet, or are unrelated."""
+    launch_a = get_launch_group(id_a)
+    launch_b = get_launch_group(id_b)
+    if launch_a and launch_a == launch_b:
+        return "same_launch"
+    fleet_a = get_constellation(name_a)
+    fleet_b = get_constellation(name_b)
+    if fleet_a and fleet_a == fleet_b:
+        return "same_fleet"
+    return "cross_fleet"
+
+
+def get_state(sat, when):
+    """Find one satellite's position (km) and velocity (km/s) at an exact second."""
     jd, fr = jday(
         when.year,
         when.month,
@@ -110,15 +166,15 @@ def get_position(sat, when):
         when.minute,
         when.second + when.microsecond / 1_000_000,
     )
-    error, pos, _ = sat.sgp4(jd, fr)
-    return pos if error == 0 else None
+    error, pos, vel = sat.sgp4(jd, fr)
+    return (pos, vel) if error == 0 else (None, None)
 
 
-def distance_km(p1, p2):
-    """Our giant 3D tape measure (in kilometers)."""
-    dx = p2[0] - p1[0]
-    dy = p2[1] - p1[1]
-    dz = p2[2] - p1[2]
+def distance_3d(a, b):
+    """Giant 3D tape measure (km for position, km/s for velocity difference)."""
+    dx = b[0] - a[0]
+    dy = b[1] - a[1]
+    dz = b[2] - a[2]
     return math.sqrt(dx * dx + dy * dy + dz * dz)
 
 
@@ -126,42 +182,97 @@ def are_roommates(sat_a, sat_b, ref_time):
     """Check if two objects stay within 15 km all day (docked or flying in formation)."""
     for hours in (0, 4, 8, 12):
         check_t = ref_time + timedelta(hours=hours)
-        p1 = get_position(sat_a, check_t)
-        p2 = get_position(sat_b, check_t)
+        p1, _ = get_state(sat_a, check_t)
+        p2, _ = get_state(sat_b, check_t)
         if p1 is None or p2 is None:
             return False
-        if distance_km(p1, p2) > TEAM_DIST_KM:
+        if distance_3d(p1, p2) > TEAM_DIST_KM:
             return False
     return True
 
 
 def zoom_closest(sat_a, sat_b, rough_time, start_limit, end_limit, half_window_min=10):
-    """Photo-finish zoom: check every 1 second around the rough closest pass."""
+    """Check every 1 second around the rough pass to get distance, speed, angle, and height."""
     window_start = max(start_limit, rough_time - timedelta(minutes=half_window_min))
     window_end = min(end_limit, rough_time + timedelta(minutes=half_window_min))
 
-    best_dist = None
-    best_time = rough_time
+    best = None
     total_seconds = int((window_end - window_start).total_seconds())
 
     for sec in range(total_seconds + 1):
         t = window_start + timedelta(seconds=sec)
-        p1 = get_position(sat_a, t)
-        p2 = get_position(sat_b, t)
-        if p1 is not None and p2 is not None:
-            d = distance_km(p1, p2)
-            if best_dist is None or d < best_dist:
-                best_dist = d
-                best_time = t
-    return best_dist, best_time
+        p1, v1 = get_state(sat_a, t)
+        p2, v2 = get_state(sat_b, t)
+        if p1 is not None and p2 is not None and v1 is not None and v2 is not None:
+            d = distance_3d(p1, p2)
+            if best is None or d < best["distance_km"]:
+                rel_v = distance_3d(v1, v2)
+                mag1 = math.sqrt(v1[0] * v1[0] + v1[1] * v1[1] + v1[2] * v1[2])
+                mag2 = math.sqrt(v2[0] * v2[0] + v2[1] * v2[1] + v2[2] * v2[2])
+                if mag1 > 0 and mag2 > 0:
+                    cos_ang = (v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2]) / (mag1 * mag2)
+                    cos_ang = max(-1.0, min(1.0, cos_ang))
+                    angle_deg = math.degrees(math.acos(cos_ang))
+                else:
+                    angle_deg = 0.0
+
+                mx = (p1[0] + p2[0]) / 2.0
+                my = (p1[1] + p2[1]) / 2.0
+                mz = (p1[2] + p2[2]) / 2.0
+                alt_km = max(0.0, math.sqrt(mx * mx + my * my + mz * mz) - EARTH_RADIUS_KM)
+
+                best = {
+                    "distance_km": d,
+                    "time": t,
+                    "rel_speed_kms": rel_v,
+                    "rel_speed_mph": rel_v * KM_PER_SEC_TO_MPH,
+                    "angle_deg": angle_deg,
+                    "altitude_km": alt_km,
+                }
+    return best
 
 
-def classify_pass(dist_km):
+def describe_crossing(angle_deg):
+    if angle_deg < 25:
+        return "Flying same way"
+    if angle_deg <= 120:
+        return "Crossing paths"
+    return "Nearly head-on"
+
+
+def classify_pass(dist_km, rel_speed_kms):
+    """Combine distance AND crossing speed so slow passes aren't over-dramatized."""
+    if dist_km < 5 and rel_speed_kms >= 10:
+        return "FAST_CLOSE", "Fast close pass"
     if dist_km < 5:
-        return "RED", "Very close neighbors"
+        return "CLOSE_SLOW", "Slower close pass"
     if dist_km < 25:
-        return "YELLOW", "Keep an eye on it"
-    return "GREEN", "Plenty of elbow room"
+        return "WATCH", "Keep an eye on it"
+    return "CLEAR", "Plenty of room"
+
+
+def bucket_altitude(alt_km):
+    if alt_km < 450:
+        return "Under 450 km (very low)"
+    if alt_km < 650:
+        return "450–650 km (main lane)"
+    if alt_km < 1000:
+        return "650–1,000 km"
+    if alt_km < 2000:
+        return "1,000–2,000 km"
+    if alt_km < 35000:
+        return "2,000–35,000 km (middle)"
+    return "35,000+ km (high orbit)"
+
+
+ORBIT_BUCKET_ORDER = [
+    "Under 450 km (very low)",
+    "450–650 km (main lane)",
+    "650–1,000 km",
+    "1,000–2,000 km",
+    "2,000–35,000 km (middle)",
+    "35,000+ km (high orbit)",
+]
 
 
 def main():
@@ -171,11 +282,16 @@ def main():
         raise RuntimeError("No satellite data available to scan.")
 
     sats = []
+    fleet_counter = Counter()
     for item in raw_satellites:
         try:
             sat = Satrec()
             omm.initialize(sat, item)
-            sats.append((item["OBJECT_NAME"], sat))
+            name = item.get("OBJECT_NAME") or "Unnamed Object"
+            obj_id = item.get("OBJECT_ID") or ""
+            sats.append((name, obj_id, sat))
+            fleet_name = get_constellation(name)
+            fleet_counter[fleet_name if fleet_name else "Other / Single"] += 1
         except Exception:
             continue
 
@@ -185,11 +301,12 @@ def main():
     end_time = start_time + timedelta(minutes=STEPS * STEP_MINUTES)
 
     pair_stats = {}
+    orbit_counter = Counter()
     total_brute_checks = 0
     shortcut_checks = 0
     scan_start = time.time()
 
-    # 2. Coarse 24-hour scan with invisible 100 km sugar cubes
+    # 2. Coarse 24-hour scan with invisible 100 km grid boxes
     for step in range(STEPS + 1):
         check_time = start_time + timedelta(minutes=step * STEP_MINUTES)
         jd, fr = jday(
@@ -203,24 +320,27 @@ def main():
 
         grid = {}
         valid_count = 0
-        for idx, (name, sat) in enumerate(sats):
+        for idx, (_, _, sat) in enumerate(sats):
             error, pos, _ = sat.sgp4(jd, fr)
             if error != 0:
                 continue
             x, y, z = pos
+            if step == 0:
+                alt_km = max(0.0, math.sqrt(x * x + y * y + z * z) - EARTH_RADIUS_KM)
+                orbit_counter[bucket_altitude(alt_km)] += 1
             cell = (int(x // BOX_KM), int(y // BOX_KM), int(z // BOX_KM))
-            grid.setdefault(cell, []).append((idx, name, x, y, z))
+            grid.setdefault(cell, []).append((idx, x, y, z))
             valid_count += 1
 
         total_brute_checks += valid_count * (valid_count - 1) // 2
 
         for (cx, cy, cz), members in grid.items():
-            # Pairs inside the same cube
+            # Pairs inside the same grid box
             count_in_cell = len(members)
             for i in range(count_in_cell):
-                idx_a, name_a, x1, y1, z1 = members[i]
+                idx_a, x1, y1, z1 = members[i]
                 for j in range(i + 1, count_in_cell):
-                    idx_b, name_b, x2, y2, z2 = members[j]
+                    idx_b, x2, y2, z2 = members[j]
                     shortcut_checks += 1
                     dx = x2 - x1
                     dy = y2 - y1
@@ -232,19 +352,17 @@ def main():
                             pair_stats[key] = {
                                 "idx_a": key[0],
                                 "idx_b": key[1],
-                                "sat_a": name_a if idx_a < idx_b else name_b,
-                                "sat_b": name_b if idx_a < idx_b else name_a,
                                 "min_sq": d_sq,
                                 "min_time": check_time,
                             }
 
-            # Pairs across touching neighbor cubes
+            # Pairs across touching neighbor boxes
             for ox, oy, oz in NEIGHBOR_OFFSETS:
                 neighbor = grid.get((cx + ox, cy + oy, cz + oz))
                 if not neighbor:
                     continue
-                for idx_a, name_a, x1, y1, z1 in members:
-                    for idx_b, name_b, x2, y2, z2 in neighbor:
+                for idx_a, x1, y1, z1 in members:
+                    for idx_b, x2, y2, z2 in neighbor:
                         shortcut_checks += 1
                         dx = x2 - x1
                         dy = y2 - y1
@@ -256,8 +374,6 @@ def main():
                                 pair_stats[key] = {
                                     "idx_a": key[0],
                                     "idx_b": key[1],
-                                    "sat_a": name_a if idx_a < idx_b else name_b,
-                                    "sat_b": name_b if idx_a < idx_b else name_a,
                                     "min_sq": d_sq,
                                     "min_time": check_time,
                                 }
@@ -269,35 +385,47 @@ def main():
     elapsed = time.time() - scan_start
     saved_pct = (1 - shortcut_checks / total_brute_checks) * 100 if total_brute_checks else 0
 
-    # 3. 1-second photo-finish zoom on closest non-roommate pairs
-    sorted_candidates = sorted(pair_stats.values(), key=lambda x: x["min_sq"])
+    # 3. Summarize all within-100-km pairs by relationship
+    rel_counts = {"same_fleet": 0, "same_launch": 0, "cross_fleet": 0}
+    cross_candidates = []
+    for pair in pair_stats.values():
+        name_a, id_a, _ = sats[pair["idx_a"]]
+        name_b, id_b, _ = sats[pair["idx_b"]]
+        rel = relationship_type(name_a, id_a, name_b, id_b)
+        rel_counts[rel] += 1
+        if rel == "cross_fleet":
+            cross_candidates.append(pair)
+
+    cross_candidates.sort(key=lambda x: x["min_sq"])
+
+    # 4. 1-second close-up zoom on the closest different-fleet non-roommate pairs
     zoomed = []
     roommates_skipped = 0
 
-    for pair in sorted_candidates:
+    for pair in cross_candidates:
         if len(zoomed) >= 40:
             break
-        sat_a = sats[pair["idx_a"]][1]
-        sat_b = sats[pair["idx_b"]][1]
+        name_a, id_a, sat_a = sats[pair["idx_a"]]
+        name_b, id_b, sat_b = sats[pair["idx_b"]]
         if are_roommates(sat_a, sat_b, start_time):
             roommates_skipped += 1
             continue
-        fine_dist, fine_time = zoom_closest(
-            sat_a, sat_b, pair["min_time"], start_time, end_time
-        )
-        if fine_dist is None:
+        fine = zoom_closest(sat_a, sat_b, pair["min_time"], start_time, end_time)
+        if fine is None:
             continue
         zoomed.append({
-            **pair,
+            "idx_a": pair["idx_a"],
+            "idx_b": pair["idx_b"],
+            "sat_a": name_a,
+            "sat_b": name_b,
             "rough_km": math.sqrt(pair["min_sq"]),
-            "fine_km": fine_dist,
-            "fine_time": fine_time,
+            **fine,
         })
 
-    zoomed.sort(key=lambda x: x["fine_km"])
+    zoomed.sort(key=lambda x: x["distance_km"])
 
     def same_team(idx_1, idx_2):
-        return idx_1 == idx_2 or are_roommates(sats[idx_1][1], sats[idx_2][1], start_time)
+        return idx_1 == idx_2 or are_roommates(sats[idx_1][2], sats[idx_2][2], start_time)
 
     picked_items = []
     top_unique = []
@@ -311,25 +439,48 @@ def main():
                 break
         if not duplicate:
             picked_items.append(item)
-            level, label = classify_pass(item["fine_km"])
+            level, label = classify_pass(item["distance_km"], item["rel_speed_kms"])
             top_unique.append({
                 "sat_a": item["sat_a"],
                 "sat_b": item["sat_b"],
                 "rough_km": round(item["rough_km"], 1),
-                "distance_km": round(item["fine_km"], 1),
-                "time_utc": item["fine_time"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "distance_km": round(item["distance_km"], 1),
+                "within_data_blur": item["distance_km"] <= 1.5,
+                "rel_speed_kms": round(item["rel_speed_kms"], 1),
+                "rel_speed_mph": int(round(item["rel_speed_mph"], -2)),
+                "angle_deg": round(item["angle_deg"]),
+                "crossing_type": describe_crossing(item["angle_deg"]),
+                "altitude_km": int(round(item["altitude_km"])),
+                "time_utc": item["time"].strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "risk_level": level,
                 "risk_label": label,
             })
         if len(top_unique) >= 10:
             break
 
-    # 4. Grab upcoming Florida rocket launches
+    # Build simple chart summaries
+    orbit_bands = [
+        {"label": label, "count": orbit_counter.get(label, 0)}
+        for label in ORBIT_BUCKET_ORDER
+    ]
+
+    named_fleets = [
+        (name, count)
+        for name, count in fleet_counter.most_common()
+        if name != "Other / Single"
+    ][:5]
+    top_fleets = [{"label": name, "count": count} for name, count in named_fleets]
+    top_five_total = sum(count for _, count in named_fleets)
+    other_total = len(sats) - top_five_total
+    if other_total > 0:
+        top_fleets.append({"label": "All other satellites", "count": other_total})
+
+    # 5. Grab upcoming Florida rocket launches
     print()
     raw_launches = load_json_with_cache(LAUNCHES_URL, LAUNCHES_CACHE_FILE, "Florida launches")
     florida_launches = parse_florida_launches(raw_launches)
 
-    # 5. Write everything into one neat handoff file for Next.js!
+    # 6. Write handoff file for Next.js
     os.makedirs(os.path.dirname(REPORT_FILE), exist_ok=True)
     report = {
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -340,32 +491,34 @@ def main():
         "sugar_cube_checks": shortcut_checks,
         "checks_skipped_pct": round(saved_pct, 3),
         "roommates_skipped": roommates_skipped,
+        "pair_breakdown": rel_counts,
+        "orbit_bands": orbit_bands,
+        "top_fleets": top_fleets,
         "closest_passes": top_unique,
         "florida_launches": florida_launches,
     }
     with open(REPORT_FILE, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
-    # 6. Print a quick summary in Terminal
+    # 7. Quick summary in Terminal
     print(f"\nDone in {elapsed:.1f}s! Skipped {saved_pct:.3f}% of pair checks.")
+    print(
+        f"Pairs within 100 km today -> Same fleet: {rel_counts['same_fleet']:,} | "
+        f"Same rocket: {rel_counts['same_launch']:,} | "
+        f"Different fleets: {rel_counts['cross_fleet']:,}"
+    )
     print(f"Saved full dashboard report to: {REPORT_FILE}\n")
 
-    print("Top 5 Unique Close Passes:")
+    print("Top 5 Different-Fleet Close Passes:")
     for rank, info in enumerate(top_unique[:5], start=1):
         pretty_time = info["time_utc"].replace("T", " ").replace("Z", " UTC")
-        print(f"  {rank}. {info['sat_a']} & {info['sat_b']} -> {info['distance_km']:.1f} km at {pretty_time} [{info['risk_level']}]")
-
-    print("\nUpcoming Florida Launches (Cape Canaveral / Kennedy Space Center):")
-    if not florida_launches:
-        print("  (No launches returned right now—try again in a moment!)")
-    for rank, launch in enumerate(florida_launches, start=1):
-        net_str = (
-            launch["net_utc"][:16].replace("T", " ") + " UTC"
-            if launch["has_exact_time"]
-            else (launch["net_utc"] or "Date TBD")
+        blur_note = " (~1 km blur)" if info["within_data_blur"] else ""
+        print(
+            f"  {rank}. {info['sat_a']} & {info['sat_b']} -> "
+            f"{info['distance_km']:.1f} km{blur_note} | "
+            f"{info['rel_speed_mph']:,} mph ({info['crossing_type']}) | "
+            f"{info['altitude_km']:,} km up | {pretty_time} [{info['risk_label']}]"
         )
-        print(f"  {rank}. {launch['name']}  [{launch['status_abbrev']}]")
-        print(f"     {launch['pad']} | {launch['location']} | NET: {net_str}")
 
 
 if __name__ == "__main__":

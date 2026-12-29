@@ -1,102 +1,219 @@
 {
-  "generated_at_utc": "2026-12-28T17:27:09Z",
+  "generated_at_utc": "2026-12-29T13:14:35Z",
   "window_hours": 24,
-  "satellites_tracked": 17002,
-  "elapsed_seconds": 5.61,
-  "brute_force_checks": 20952389503,
-  "sugar_cube_checks": 2453104,
+  "satellites_tracked": 17019,
+  "elapsed_seconds": 5.3,
+  "brute_force_checks": 20996051099,
+  "sugar_cube_checks": 2455252,
   "checks_skipped_pct": 99.988,
-  "roommates_skipped": 94,
+  "roommates_skipped": 81,
+  "pair_breakdown": {
+    "same_fleet": 288765,
+    "same_launch": 2505,
+    "cross_fleet": 130255
+  },
+  "orbit_bands": [
+    {
+      "label": "Under 450 km (very low)",
+      "count": 2150
+    },
+    {
+      "label": "450\u2013650 km (main lane)",
+      "count": 12063
+    },
+    {
+      "label": "650\u20131,000 km",
+      "count": 685
+    },
+    {
+      "label": "1,000\u20132,000 km",
+      "count": 1325
+    },
+    {
+      "label": "2,000\u201335,000 km (middle)",
+      "count": 203
+    },
+    {
+      "label": "35,000+ km (high orbit)",
+      "count": 593
+    }
+  ],
+  "top_fleets": [
+    {
+      "label": "Starlink",
+      "count": 11149
+    },
+    {
+      "label": "OneWeb",
+      "count": 683
+    },
+    {
+      "label": "Kuiper",
+      "count": 451
+    },
+    {
+      "label": "Qianfan",
+      "count": 275
+    },
+    {
+      "label": "Planet Flock",
+      "count": 104
+    },
+    {
+      "label": "All other satellites",
+      "count": 4357
+    }
+  ],
   "closest_passes": [
     {
-      "sat_a": "2026-234F",
-      "sat_b": "2026-234H",
-      "rough_km": 1.6,
-      "distance_km": 0.4,
-      "time_utc": "2026-12-29T05:10:15Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "2025-313X",
-      "sat_b": "SITRO-AIS-62",
+      "sat_a": "STARLINK-30094",
+      "sat_b": "LUMELITE-4",
       "rough_km": 1.2,
-      "distance_km": 0.7,
-      "time_utc": "2026-12-29T00:34:46Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "STARLINK-31442",
-      "sat_b": "STARLINK-35698",
-      "rough_km": 0.8,
-      "distance_km": 0.8,
-      "time_utc": "2026-12-29T15:37:00Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "STARLINK-32827",
-      "sat_b": "STARLINK-36745",
-      "rough_km": 2.5,
-      "distance_km": 1.0,
-      "time_utc": "2026-12-29T14:16:59Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "ONEWEB-0562",
-      "sat_b": "ONEWEB-0663",
-      "rough_km": 1.1,
-      "distance_km": 1.0,
-      "time_utc": "2026-12-28T19:47:25Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "TOMORROW-S2",
-      "sat_b": "STARLINK-35423",
-      "rough_km": 1.1,
-      "distance_km": 1.1,
-      "time_utc": "2026-12-29T07:27:00Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "FLOCK 4H-5",
-      "sat_b": "FLOCK 4H-30",
-      "rough_km": 1.5,
-      "distance_km": 1.1,
-      "time_utc": "2026-12-29T02:36:13Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "KUIPER-00703",
-      "sat_b": "KUIPER-00708",
-      "rough_km": 1.1,
-      "distance_km": 1.1,
-      "time_utc": "2026-12-29T03:19:26Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "STARLINK-38404",
-      "sat_b": "STARLINK-38183",
-      "rough_km": 1.2,
-      "distance_km": 1.1,
-      "time_utc": "2026-12-29T13:59:48Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
-    },
-    {
-      "sat_a": "ONEWEB-0060",
-      "sat_b": "ONEWEB-0702",
-      "rough_km": 2.1,
       "distance_km": 1.2,
-      "time_utc": "2026-12-29T04:53:24Z",
-      "risk_level": "RED",
-      "risk_label": "Very close neighbors"
+      "within_data_blur": true,
+      "rel_speed_kms": 4.6,
+      "rel_speed_mph": 10200,
+      "angle_deg": 35,
+      "crossing_type": "Crossing paths",
+      "altitude_km": 490,
+      "time_utc": "2026-12-30T09:54:00Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "ONEWEB-0618",
+      "sat_b": "LEMUR-2-AHMED-ASRAR",
+      "rough_km": 1.7,
+      "distance_km": 1.7,
+      "within_data_blur": false,
+      "rel_speed_kms": 1.7,
+      "rel_speed_mph": 3700,
+      "angle_deg": 12,
+      "crossing_type": "Flying same way",
+      "altitude_km": 530,
+      "time_utc": "2026-12-30T07:14:00Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "YAOGAN OBJECT A",
+      "sat_b": "YAOGAN-56 24",
+      "rough_km": 2.8,
+      "distance_km": 1.8,
+      "within_data_blur": false,
+      "rel_speed_kms": 0.0,
+      "rel_speed_mph": 0,
+      "angle_deg": 0,
+      "crossing_type": "Flying same way",
+      "altitude_km": 522,
+      "time_utc": "2026-12-30T09:55:44Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "2024-094A",
+      "sat_b": "GPDM",
+      "rough_km": 4.8,
+      "distance_km": 2.2,
+      "within_data_blur": false,
+      "rel_speed_kms": 0.3,
+      "rel_speed_mph": 700,
+      "angle_deg": 2,
+      "crossing_type": "Flying same way",
+      "altitude_km": 529,
+      "time_utc": "2026-12-29T15:04:14Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "STARLINK-30793",
+      "sat_b": "BALKAN-1",
+      "rough_km": 2.3,
+      "distance_km": 2.3,
+      "within_data_blur": false,
+      "rel_speed_kms": 14.2,
+      "rel_speed_mph": 31900,
+      "angle_deg": 138,
+      "crossing_type": "Nearly head-on",
+      "altitude_km": 488,
+      "time_utc": "2026-12-29T17:34:00Z",
+      "risk_level": "FAST_CLOSE",
+      "risk_label": "Fast close pass"
+    },
+    {
+      "sat_a": "CSTP 1.1 (STC 1.1)",
+      "sat_b": "SIDLOC PQ-06",
+      "rough_km": 5.1,
+      "distance_km": 2.3,
+      "within_data_blur": false,
+      "rel_speed_kms": 1.4,
+      "rel_speed_mph": 3100,
+      "angle_deg": 10,
+      "crossing_type": "Flying same way",
+      "altitude_km": 524,
+      "time_utc": "2026-12-29T17:23:57Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "YAOGAN-43 01H",
+      "sat_b": "STARLINK-35127",
+      "rough_km": 4.2,
+      "distance_km": 2.5,
+      "within_data_blur": false,
+      "rel_speed_kms": 2.8,
+      "rel_speed_mph": 6200,
+      "angle_deg": 21,
+      "crossing_type": "Flying same way",
+      "altitude_km": 474,
+      "time_utc": "2026-12-30T04:23:59Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "SCS-01 G",
+      "sat_b": "NASBSAT-2",
+      "rough_km": 3.5,
+      "distance_km": 2.6,
+      "within_data_blur": false,
+      "rel_speed_kms": 0.1,
+      "rel_speed_mph": 100,
+      "angle_deg": 0,
+      "crossing_type": "Flying same way",
+      "altitude_km": 484,
+      "time_utc": "2026-12-30T12:53:19Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "PRSC-EO1",
+      "sat_b": "BRO-32",
+      "rough_km": 4.1,
+      "distance_km": 2.7,
+      "within_data_blur": false,
+      "rel_speed_kms": 0.1,
+      "rel_speed_mph": 100,
+      "angle_deg": 0,
+      "crossing_type": "Flying same way",
+      "altitude_km": 526,
+      "time_utc": "2026-12-30T11:03:00Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
+    },
+    {
+      "sat_a": "SCS-01 J",
+      "sat_b": "2025-313AF",
+      "rough_km": 4.6,
+      "distance_km": 2.7,
+      "within_data_blur": false,
+      "rel_speed_kms": 0.2,
+      "rel_speed_mph": 500,
+      "angle_deg": 2,
+      "crossing_type": "Flying same way",
+      "altitude_km": 484,
+      "time_utc": "2026-12-29T16:24:17Z",
+      "risk_level": "CLOSE_SLOW",
+      "risk_label": "Slower close pass"
     }
   ],
   "florida_launches": [
