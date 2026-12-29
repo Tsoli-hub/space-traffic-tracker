@@ -25,7 +25,7 @@ interface OrbitalMapProps {
 
 const W = 960;
 const H = 440;
-const PAD = { top: 24, right: 24, bottom: 36, left: 62 };
+const PAD = { top: 24, right: 24, bottom: 36, left: 68 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 const MAX_ALT_KM = 2000;
@@ -55,17 +55,18 @@ function toPercent(x: number, y: number): { left: string; top: string } {
   };
 }
 
+// High-contrast pin colors (>= 4.5:1 text contrast)
 function pinColors(level: string): string {
   if (level === "FAST_CLOSE" || level === "RED") {
-    return "bg-rose-500 border-rose-200 text-white shadow-rose-500/50";
+    return "bg-rose-700 border-white text-white shadow-rose-900/50";
   }
   if (level === "CLOSE_SLOW") {
-    return "bg-amber-400 border-amber-100 text-zinc-950 shadow-amber-400/50";
+    return "bg-amber-400 border-zinc-950 text-zinc-950 shadow-amber-900/40";
   }
   if (level === "WATCH" || level === "YELLOW") {
-    return "bg-fuchsia-500 border-purple-200 text-white shadow-fuchsia-500/50";
+    return "bg-purple-700 border-white text-white shadow-purple-900/50";
   }
-  return "bg-emerald-400 border-emerald-100 text-zinc-950 shadow-emerald-400/50";
+  return "bg-emerald-400 border-zinc-950 text-zinc-950 shadow-emerald-900/40";
 }
 
 function badgeColors(level: string): string {
@@ -73,10 +74,10 @@ function badgeColors(level: string): string {
     return "border-rose-300 bg-rose-50 text-rose-800";
   }
   if (level === "CLOSE_SLOW") {
-    return "border-amber-300 bg-amber-50 text-amber-800";
+    return "border-amber-300 bg-amber-50 text-amber-900";
   }
   if (level === "WATCH" || level === "YELLOW") {
-    return "border-purple-300 bg-purple-50 text-purple-800";
+    return "border-purple-300 bg-purple-50 text-purple-900";
   }
   return "border-emerald-300 bg-emerald-50 text-emerald-800";
 }
@@ -114,6 +115,11 @@ export default function OrbitalMap({
   const above2000Count = dots.filter((d) => d[2] > MAX_ALT_KM).length;
   const activePass = passes[selectedIdx] ?? passes[0] ?? null;
 
+  const canvasDescription =
+    mode === "globe"
+      ? `World latitude and longitude chart plotting ${dots.length.toLocaleString("en-US")} sampled active satellites out of ${totalSatellites.toLocaleString("en-US")}. Purple circles represent major fleets, gray squares represent other satellites, a cyan marker notes Cape Canaveral in Florida, and numbered buttons mark the ${passes.length} closest passes between different fleets.`
+      : `Altitude versus latitude chart plotting ${dots.length - above2000Count} sampled satellites between Earth's surface and 2,000 km altitude, with ${above2000Count} higher satellites omitted from this view. A highlighted horizontal band marks the crowded 450 to 650 km lane. Numbered buttons mark the ${passes.length} closest passes between different fleets.`;
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -125,7 +131,6 @@ export default function OrbitalMap({
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Background gradient inside the plot card
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, "#0b0714");
     bg.addColorStop(0.5, "#190b34");
@@ -133,7 +138,6 @@ export default function OrbitalMap({
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Soft purple ambient glow
     const glow = ctx.createRadialGradient(
       W * 0.5,
       H * 0.5,
@@ -147,25 +151,24 @@ export default function OrbitalMap({
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textBaseline = "middle";
 
     if (mode === "globe") {
-      // Grid lines: latitude every 30°, longitude every 60°
       const lats = [-90, -60, -30, 0, 30, 60, 90];
       for (const lat of lats) {
         const { y } = toGlobeXY(lat, 0);
         ctx.beginPath();
         ctx.setLineDash(lat === 0 ? [6, 4] : []);
         ctx.strokeStyle =
-          lat === 0 ? "rgba(216, 180, 254, 0.38)" : "rgba(255, 255, 255, 0.08)";
+          lat === 0 ? "rgba(216, 180, 254, 0.42)" : "rgba(255, 255, 255, 0.10)";
         ctx.lineWidth = lat === 0 ? 1.2 : 1;
         ctx.moveTo(PAD.left, y);
         ctx.lineTo(W - PAD.right, y);
         ctx.stroke();
 
         ctx.fillStyle =
-          lat === 0 ? "rgba(233, 213, 255, 0.9)" : "rgba(161, 161, 170, 0.85)";
+          lat === 0 ? "rgba(243, 232, 255, 0.96)" : "rgba(228, 228, 231, 0.92)";
         ctx.textAlign = "right";
         const label =
           lat === 0
@@ -186,13 +189,13 @@ export default function OrbitalMap({
         ctx.beginPath();
         ctx.setLineDash(lon === 0 ? [4, 4] : []);
         ctx.strokeStyle =
-          lon === 0 ? "rgba(216, 180, 254, 0.25)" : "rgba(255, 255, 255, 0.08)";
+          lon === 0 ? "rgba(216, 180, 254, 0.28)" : "rgba(255, 255, 255, 0.10)";
         ctx.lineWidth = 1;
         ctx.moveTo(x, PAD.top);
         ctx.lineTo(x, H - PAD.bottom);
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(161, 161, 170, 0.85)";
+        ctx.fillStyle = "rgba(228, 228, 231, 0.92)";
         ctx.textAlign = "center";
         const label =
           lon === 0
@@ -206,38 +209,38 @@ export default function OrbitalMap({
       }
       ctx.setLineDash([]);
 
-      // Plot satellite dots
+      // Distinct shapes + colors so color-blind users can tell fleets from other satellites
       for (const [lat, lon, , isFleet] of dots) {
         const { x, y } = toGlobeXY(lat, lon);
-        ctx.fillStyle =
-          isFleet === 1
-            ? "rgba(192, 132, 252, 0.72)"
-            : "rgba(226, 232, 240, 0.55)";
-        ctx.beginPath();
-        ctx.arc(x, y, isFleet === 1 ? 1.7 : 1.4, 0, Math.PI * 2);
-        ctx.fill();
+        if (isFleet === 1) {
+          ctx.fillStyle = "rgba(216, 180, 254, 0.78)";
+          ctx.beginPath();
+          ctx.arc(x, y, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+          ctx.fillRect(x - 1.3, y - 1.3, 2.6, 2.6);
+        }
       }
     } else {
-      // Shaded highlight for the main crowded highway (450–650 km)
       const bandTop = toLayerXY(0, 650).y;
       const bandBottom = toLayerXY(0, 450).y;
-      ctx.fillStyle = "rgba(168, 85, 247, 0.14)";
+      ctx.fillStyle = "rgba(168, 85, 247, 0.16)";
       ctx.fillRect(PAD.left, bandTop, PLOT_W, bandBottom - bandTop);
 
-      // Horizontal altitude lines
       const alts = [0, 500, 1000, 1500, 2000];
       for (const alt of alts) {
         const { y } = toLayerXY(0, alt);
         ctx.beginPath();
         ctx.setLineDash(alt === 500 ? [5, 4] : []);
         ctx.strokeStyle =
-          alt === 0 ? "rgba(216, 180, 254, 0.4)" : "rgba(255, 255, 255, 0.09)";
+          alt === 0 ? "rgba(216, 180, 254, 0.44)" : "rgba(255, 255, 255, 0.10)";
         ctx.lineWidth = alt === 0 ? 1.2 : 1;
         ctx.moveTo(PAD.left, y);
         ctx.lineTo(W - PAD.right, y);
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(161, 161, 170, 0.85)";
+        ctx.fillStyle = "rgba(228, 228, 231, 0.92)";
         ctx.textAlign = "right";
         ctx.fillText(
           alt === 0 ? "Earth" : `${alt.toLocaleString("en-US")} km`,
@@ -247,23 +250,21 @@ export default function OrbitalMap({
       }
       ctx.setLineDash([]);
 
-      // Small label for the main lane
-      ctx.fillStyle = "rgba(233, 213, 255, 0.72)";
+      ctx.fillStyle = "rgba(243, 232, 255, 0.92)";
       ctx.textAlign = "left";
-      ctx.fillText("Main traffic lane (450–650 km)", PAD.left + 8, bandTop - 8);
+      ctx.fillText("Main traffic lane (450–650 km)", PAD.left + 8, bandTop - 10);
 
-      // Vertical latitude ticks
       const lats = [-90, -60, -30, 0, 30, 60, 90];
       for (const lat of lats) {
         const { x } = toLayerXY(lat, 0);
         ctx.beginPath();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
         ctx.lineWidth = 1;
         ctx.moveTo(x, PAD.top);
         ctx.lineTo(x, H - PAD.bottom);
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(161, 161, 170, 0.85)";
+        ctx.fillStyle = "rgba(228, 228, 231, 0.92)";
         ctx.textAlign = "center";
         const label =
           lat === 0
@@ -274,17 +275,18 @@ export default function OrbitalMap({
         ctx.fillText(label, x, H - PAD.bottom + 18);
       }
 
-      // Plot satellite dots by height
       for (const [lat, , altKm, isFleet] of dots) {
         if (altKm > MAX_ALT_KM) continue;
         const { x, y } = toLayerXY(lat, altKm);
-        ctx.fillStyle =
-          isFleet === 1
-            ? "rgba(192, 132, 252, 0.78)"
-            : "rgba(226, 232, 240, 0.58)";
-        ctx.beginPath();
-        ctx.arc(x, y, isFleet === 1 ? 1.8 : 1.4, 0, Math.PI * 2);
-        ctx.fill();
+        if (isFleet === 1) {
+          ctx.fillStyle = "rgba(216, 180, 254, 0.82)";
+          ctx.beginPath();
+          ctx.arc(x, y, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "rgba(226, 232, 240, 0.68)";
+          ctx.fillRect(x - 1.4, y - 1.4, 2.8, 2.8);
+        }
       }
     }
   }, [mode, dots]);
@@ -305,32 +307,38 @@ export default function OrbitalMap({
             Live Sky Map ({dots.length.toLocaleString("en-US")} of{" "}
             {totalSatellites.toLocaleString("en-US")} satellites shown)
           </h3>
-          <p className="mt-0.5 text-xs text-zinc-600">
+          <p className="mt-0.5 text-xs text-zinc-700">
             {mode === "globe"
-              ? "Positions over Earth at the last update. Numbered dots mark where the top 10 close passes happen."
+              ? "Positions over Earth at the last update. Numbered buttons mark the top 10 close passes (also listed in the table below)."
               : "Height above Earth vs. North–South position, showing how big fleets stack into tight layers."}
           </p>
         </div>
 
-        <div className="inline-flex shrink-0 rounded-lg border border-zinc-200 bg-zinc-100 p-1 text-xs font-medium">
+        <div
+          role="group"
+          aria-label="Choose sky map view"
+          className="inline-flex shrink-0 rounded-lg border border-zinc-300 bg-zinc-100 p-1 text-xs font-medium"
+        >
           <button
             type="button"
+            aria-pressed={mode === "globe"}
             onClick={() => setMode("globe")}
-            className={`cursor-pointer rounded-md px-3 py-1.5 transition-all ${
+            className={`cursor-pointer rounded-md px-3 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700 ${
               mode === "globe"
                 ? "bg-gradient-to-r from-zinc-950 to-purple-800 text-white shadow-sm"
-                : "text-zinc-600 hover:text-zinc-950"
+                : "text-zinc-800 hover:bg-white hover:text-zinc-950"
             }`}
           >
             Over Earth
           </button>
           <button
             type="button"
+            aria-pressed={mode === "layers"}
             onClick={() => setMode("layers")}
-            className={`cursor-pointer rounded-md px-3 py-1.5 transition-all ${
+            className={`cursor-pointer rounded-md px-3 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700 ${
               mode === "layers"
                 ? "bg-gradient-to-r from-zinc-950 to-purple-800 text-white shadow-sm"
-                : "text-zinc-600 hover:text-zinc-950"
+                : "text-zinc-800 hover:bg-white hover:text-zinc-950"
             }`}
           >
             By Height
@@ -341,23 +349,30 @@ export default function OrbitalMap({
       {/* Interactive Plot Area */}
       <div className="p-4 sm:p-5">
         <div className="relative aspect-[960/440] w-full overflow-hidden rounded-xl border border-purple-900/30 shadow-inner">
-          <canvas ref={canvasRef} className="h-full w-full block" />
+          <canvas
+            ref={canvasRef}
+            role="img"
+            aria-label={canvasDescription}
+            className="block h-full w-full"
+          >
+            {canvasDescription}
+          </canvas>
 
-          {/* Cape Canaveral launch pad pin (Over Earth view) */}
+          {/* Cape Canaveral launch pad pin (decorative; described in canvas aria-label) */}
           {mode === "globe" && (
             <div
               style={flPercent}
-              title="Cape Canaveral / Kennedy Space Center, FL"
+              aria-hidden="true"
               className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
             >
-              <span className="h-2.5 w-2.5 rotate-45 border border-white bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]" />
-              <span className="mt-1 rounded bg-black/75 px-1 py-0.5 font-mono text-[9px] font-semibold text-cyan-200">
+              <span className="h-2.5 w-2.5 rotate-45 border border-zinc-950 bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]" />
+              <span className="mt-1 rounded bg-black/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
                 FL Pad
               </span>
             </div>
           )}
 
-          {/* Numbered Close-Pass Pins */}
+          {/* Numbered Close-Pass Pins (minimum 24x24 CSS px target size) */}
           {passes.map((pass, idx) => {
             if (typeof pass.lat !== "number" || typeof pass.lon !== "number") {
               return null;
@@ -374,13 +389,15 @@ export default function OrbitalMap({
               <button
                 key={`${pass.sat_a}-${pass.sat_b}-${idx}`}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSelectedIdx(idx)}
+                onFocus={() => setSelectedIdx(idx)}
                 onMouseEnter={() => setSelectedIdx(idx)}
                 style={pct}
-                aria-label={`Inspect close pass number ${idx + 1}: ${pass.sat_a} and ${pass.sat_b}`}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border font-mono text-[10px] font-bold shadow-md transition-transform sm:h-6 sm:w-6 sm:text-[11px] ${pinColors(pass.risk_level)} ${
+                aria-label={`Pass ${idx + 1}: ${pass.sat_a} and ${pass.sat_b}, ${pass.distance_km.toFixed(1)} km apart`}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border font-mono text-xs font-bold shadow-md transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${pinColors(pass.risk_level)} ${
                   isSelected
-                    ? "z-20 scale-125 ring-2 ring-white"
+                    ? "z-20 scale-115 ring-2 ring-white"
                     : "z-10 hover:scale-110"
                 }`}
               >
@@ -391,48 +408,66 @@ export default function OrbitalMap({
         </div>
 
         {/* Legend Row */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-600">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-purple-400" />
-              Big satellite fleets
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
-              Other active satellites
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-700">
+          <ul className="flex flex-wrap items-center gap-4">
+            <li className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-full bg-purple-400 border border-purple-900/40"
+              />
+              Big fleets (circles)
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 bg-slate-500 border border-zinc-700/40"
+              />
+              Other satellites (squares)
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-full bg-rose-700"
+              />
               Fast close pass
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-full bg-amber-400 border border-zinc-900/50"
+              />
               Slower close pass
-            </span>
-          </div>
+            </li>
+          </ul>
           {mode === "layers" && above2000Count > 0 && (
-            <span className="text-zinc-500">
+            <span className="text-zinc-600">
               +{above2000Count} of the shown satellites orbit higher than 2,000 km
             </span>
           )}
         </div>
 
-        {/* Quick-Pick Pills & Active Pass Detail Strip */}
+        {/* Quick-Pick Pills & Screen-Reader Live Detail Strip */}
         {activePass && (
-          <div className="mt-4 rounded-xl border border-purple-200/80 bg-gradient-to-r from-purple-50/90 via-white to-zinc-50 p-4">
-            <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-medium text-zinc-500">
+          <div className="mt-4 rounded-xl border border-purple-200 bg-gradient-to-r from-purple-50/90 via-white to-zinc-50 p-4">
+            <div
+              role="group"
+              aria-label="Pick a close pass to inspect"
+              className="mb-3 flex flex-wrap items-center gap-2"
+            >
+              <span className="mr-1 text-xs font-medium text-zinc-700">
                 Pick a pass:
               </span>
-              {passes.map((_, idx) => (
+              {passes.map((pass, idx) => (
                 <button
-                  key={idx}
+                  key={`${pass.sat_a}-${pass.sat_b}-pill-${idx}`}
                   type="button"
+                  aria-pressed={idx === selectedIdx}
+                  aria-label={`Pass ${idx + 1}: ${pass.sat_a} and ${pass.sat_b}`}
                   onClick={() => setSelectedIdx(idx)}
-                  className={`h-6 w-6 cursor-pointer rounded-full font-mono text-[11px] font-semibold transition-colors ${
+                  className={`h-8 w-8 cursor-pointer rounded-full font-mono text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700 ${
                     idx === selectedIdx
                       ? "bg-gradient-to-r from-zinc-950 to-purple-800 text-white"
-                      : "bg-zinc-200/80 text-zinc-700 hover:bg-purple-200"
+                      : "border border-zinc-300 bg-white text-zinc-800 hover:bg-purple-100"
                   }`}
                 >
                   {idx + 1}
@@ -440,19 +475,23 @@ export default function OrbitalMap({
               ))}
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-sm font-bold text-zinc-950">
                     #{selectedIdx + 1}: {activePass.sat_a} &amp; {activePass.sat_b}
                   </span>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badgeColors(activePass.risk_level)}`}
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeColors(activePass.risk_level)}`}
                   >
                     {activePass.risk_label || "Close pass"}
                   </span>
                 </div>
-                <p className="mt-1 font-mono text-xs text-zinc-600">
+                <p className="mt-1 font-mono text-xs text-zinc-700">
                   {formatUtc(activePass.time_utc)} •{" "}
                   {formatLatLon(activePass.lat, activePass.lon)}
                   {typeof activePass.altitude_km === "number"
@@ -463,7 +502,7 @@ export default function OrbitalMap({
 
               <div className="flex shrink-0 gap-4 font-mono text-xs">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
                     Closest gap
                   </div>
                   <div className="text-sm font-bold text-purple-950">
@@ -472,10 +511,10 @@ export default function OrbitalMap({
                 </div>
                 {typeof activePass.rel_speed_mph === "number" && (
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                    <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
                       Crossing speed
                     </div>
-                    <div className="text-sm font-bold text-zinc-900">
+                    <div className="text-sm font-bold text-zinc-950">
                       {activePass.rel_speed_mph.toLocaleString("en-US")} mph
                     </div>
                   </div>
