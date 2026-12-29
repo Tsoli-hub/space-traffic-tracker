@@ -2,6 +2,7 @@
 # Space Traffic Tracker
 # Vibe coded by Mariah Tsolirides using Gemini AI
 # README Last Updated on December 29, 2026
+**Live Dashboard:** [space-traffic-tracker.vercel.app](https://space-traffic-tracker.vercel.app/)
 
 Automated 24-hour orbital close-approach screening and Florida rocket launch monitor built with Python (`sgp4`), GitHub Actions, and Next.js 16.
 
