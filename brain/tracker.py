@@ -48,6 +48,7 @@ CONSTELLATION_PREFIXES = (
     ("NUSAT", "Satellogic NuSat"),
     ("SWARM", "Swarm"),
     ("JILIN", "Jilin-1"),
+    ("YAOGAN", "Yaogan"),
     ("BEIDOU", "BeiDou"),
     ("GALILEO", "Galileo"),
     ("GLONASS", "GLONASS"),
@@ -523,4 +524,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    
